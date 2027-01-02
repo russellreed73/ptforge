@@ -20,7 +20,13 @@ export async function generateMetadata({ params }: LayoutProps<"/[tenant]">): Pr
   return {
     title: { template: `%s · ${brand.name}`, default: brand.name },
     manifest: `/brand/${brand.slug}/manifest.webmanifest`,
-    appleWebApp: { capable: true, title: brand.name, statusBarStyle: "black-translucent" },
+    // An opaque status bar, so the app's header never sits under the clock
+    // when it's opened from the iPad's or phone's Home Screen.
+    appleWebApp: {
+      capable: true,
+      title: brand.name,
+      statusBarStyle: THEMES[brand.theme].background === "#ffffff" ? "default" : "black",
+    },
     icons: brand.logoVersion
       ? {
           icon: [
@@ -75,7 +81,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/[
       <UnitToggle />
       <Link
         href={accountHref}
-        className="font-heading text-subtle hover:text-primary text-xs font-semibold tracking-[0.15em] uppercase"
+        className="font-heading text-subtle hover:text-primary inline-flex items-center text-xs font-semibold tracking-[0.15em] uppercase pointer-coarse:min-h-11"
       >
         Account
       </Link>
@@ -111,13 +117,16 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/[
               </a>
               <NavLinks links={links} base={base} />
             </div>
-            <div className="hidden items-center gap-4 whitespace-nowrap lg:flex">
+            <div className="hidden items-center gap-4 whitespace-nowrap md:flex">
               <span className="font-heading text-muted hidden text-xs tracking-[0.15em] whitespace-nowrap uppercase 2xl:inline">
                 {describeRoles(ctx.roles)}
               </span>
               {accountControls}
             </div>
             <MobileMenu links={links} base={base} extra={accountControls} />
+          </div>
+          <div className="mx-auto max-w-6xl px-6 lg:hidden">
+            <NavLinks links={links} base={base} variant="row" />
           </div>
         </header>
         {suggestTwoFactor && (

@@ -174,6 +174,7 @@ export function ApplicationEditor({
   }
   return (
     <form
+      method="post"
       className="flex flex-col gap-6"
       onSubmit={(e) => {
         e.preventDefault();
@@ -354,6 +355,7 @@ export function IntakeEditor({
 
   return (
     <form
+      method="post"
       className="flex flex-col gap-8"
       onSubmit={(e) => {
         e.preventDefault();
@@ -522,6 +524,7 @@ export function TrainerManager({
       )}
       {canAssign && available.length > 0 && (
         <form
+          method="post"
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();

@@ -46,6 +46,7 @@ export function NewBlockForm({
   const [error, setError] = useState<string | null>(null);
   return (
     <form
+      method="post"
       className="flex flex-wrap items-end gap-3"
       onSubmit={(e) => {
         e.preventDefault();

@@ -208,6 +208,7 @@ function PasswordForm({
 }) {
   return (
     <form
+      method="post"
       className="flex flex-col gap-3 sm:flex-row sm:items-end"
       onSubmit={(e) => {
         e.preventDefault();
@@ -247,6 +248,7 @@ function CodeForm({
 }) {
   return (
     <form
+      method="post"
       className="flex flex-col gap-3 sm:flex-row sm:items-end"
       onSubmit={(e) => {
         e.preventDefault();

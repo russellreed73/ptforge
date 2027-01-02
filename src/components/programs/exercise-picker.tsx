@@ -123,7 +123,7 @@ export function ExercisePicker({
                 choose(e);
               }}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm ${
+              className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm pointer-coarse:py-3 ${
                 i === active ? "bg-background" : ""
               }`}
             >

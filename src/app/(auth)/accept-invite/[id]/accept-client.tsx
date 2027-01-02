@@ -128,7 +128,7 @@ export function AcceptInvite({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
       <Field label="Email" value={email} readOnly disabled />
       <Field label="Your name" name="name" autoComplete="name" required />
       <Field

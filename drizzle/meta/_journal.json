@@ -71,6 +71,20 @@
       "when": 1794658915923,
       "tag": "0009_programs_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795561102388,
+      "tag": "0010_workout_logs",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795561103488,
+      "tag": "0011_workout_logs_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -362,9 +362,46 @@ percentage lighter than the set before.
   **Preview** in the builder shows coaches the same view.
 - Blocks are stored as one JSON document per block (`programs.content`, described in
   `src/lib/programs.ts`). Every day, exercise and set has a stable id that workout logs will use.
-- Coming next: athletes logging weight and actual RPE for each set, backdown weights worked out
-  from what they lifted, and the estimated-load option.
+- Coming next: sending form-check videos for a set, messages with the coach, and progress charts.
 
-## 11. Left for phase 1
+### Logging (Jacob's Program tab)
+
+- **Athletes** pick a day and week on their dashboard. For each set they see the reps and RPE
+  target, enter the **weight they chose** and their **actual RPE**, and tap **Save**.
+  - **Backdown sets** fill in from the set before (e.g. 8% lighter, to the nearest 0.5 kg); the
+    athlete can change the number.
+  - Weights use the athlete's units: the **SBD** switch for competition lifts, **Other** for the rest.
+  - If the coach ticked **Show estimated load**, the athlete sees an estimated range for that lift,
+    never the E1RM behind it.
+  - **Rate your externals** (sleep, nutrition, stress, energy, 1 to 5) once a week.
+  - **No signal at the gym?** Sets saved offline stay on the phone and are sent automatically
+    when it reconnects.
+  - Athletes can only log on their **current** block.
+- **Coaches** open a client's block from **Client → Program → Training log**: the same screen
+  with each logged set's **E1RM**, and they can log on the client's behalf. The side panel has
+  the client's **current E1RMs** (best of the last two weeks of logged competition lifts, else
+  their intake maxes), a **prescribed load calculator** (load = E1RM × chart %), and Jacob's
+  **RPE % chart**. All of that is coach-only.
+- The chart maths lives in `src/lib/rpe.ts`, copied from Jacob's prototype (interpolation between
+  half RPEs, extrapolation past 9 reps and below RPE 4, rounding to 0.5 kg).
+
+## 11. Tablets and phones (Jacob's iPad)
+
+The app is laid out for Jacob's 10.2-inch iPad (8th generation), in both directions, as well as
+phones and computers:
+
+- **Portrait (810 px wide):** the menu sits on a second row under the header, so every page is
+  one tap away. **Landscape (1080 px):** the full desktop layout. **Phones:** the Menu button.
+- **Touch:** buttons, tabs and fields are at least 44 px tall on touch screens, and fields use a
+  16 px font so Safari doesn't zoom in when you tap one. Whole client rows are tappable.
+- **Wi-Fi only:** the program builder keeps unsaved changes on the device. If the iPad drops off
+  Wi-Fi, Save says so; after a reload the builder offers to restore them. Logged sets saved
+  offline are sent automatically when the connection comes back.
+- **Add to Home Screen:** in Safari, Share → **Add to Home Screen** gives an app icon that opens
+  the business full screen, using the logo from Settings.
+- Needs **iPadOS 16.4 or later** (Safari's support for the styling the app uses). The 8th
+  generation iPad can run iPadOS 18: Settings → General → Software Update.
+
+## 12. Left for phase 1
 
 - Importing Jacob's clients, exercises and 320 videos.

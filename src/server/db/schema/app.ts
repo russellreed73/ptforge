@@ -264,6 +264,67 @@ export const programs = pgTable(
   ],
 );
 
+/**
+ * One logged set: what the athlete actually lifted for a set of their block
+ * in a given week (Jacob's Program tab). set_id/item_id/day_id point into
+ * programs.content. Weights are kg.
+ */
+export const workoutLogs = pgTable(
+  "workout_logs",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    programId: uuid("program_id")
+      .notNull()
+      .references(() => programs.id, { onDelete: "cascade" }),
+    athleteProfileId: uuid("athlete_profile_id")
+      .notNull()
+      .references(() => athleteProfiles.id, { onDelete: "cascade" }),
+    week: smallint("week").notNull(),
+    dayId: text("day_id").notNull(),
+    itemId: text("item_id").notNull(),
+    setId: text("set_id").notNull(),
+    /** Library exercise, copied from the block so progress survives renames. */
+    exerciseId: uuid("exercise_id").references(() => exercises.id, { onDelete: "set null" }),
+    exerciseName: text("exercise_name").notNull(),
+    reps: text("reps"),
+    weightKg: numeric("weight_kg", { precision: 7, scale: 3, mode: "number" }),
+    rpe: numeric("rpe", { precision: 3, scale: 1, mode: "number" }),
+    /** E1RM worked out from this set (coach-only maths), for progress charts. */
+    e1rmKg: numeric("e1rm_kg", { precision: 7, scale: 3, mode: "number" }),
+    note: text("note"),
+    loggedBy: uuid("logged_by").references(() => user.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("workout_logs_set_week_uq").on(t.programId, t.setId, t.week),
+    index("workout_logs_athlete_idx").on(t.tenantId, t.athleteProfileId, t.createdAt),
+  ],
+);
+
+/** "Rate your externals": sleep, nutrition, stress and energy (1-5) for a week of a block. */
+export const weeklyCheckins = pgTable(
+  "weekly_checkins",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    programId: uuid("program_id")
+      .notNull()
+      .references(() => programs.id, { onDelete: "cascade" }),
+    athleteProfileId: uuid("athlete_profile_id")
+      .notNull()
+      .references(() => athleteProfiles.id, { onDelete: "cascade" }),
+    week: smallint("week").notNull(),
+    sleep: smallint("sleep"),
+    nutrition: smallint("nutrition"),
+    stress: smallint("stress"),
+    energy: smallint("energy"),
+    loggedBy: uuid("logged_by").references(() => user.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("weekly_checkins_week_uq").on(t.programId, t.week)],
+);
+
 /** Who did what, for sensitive actions and platform-owner support sessions. */
 export const auditLogs = pgTable(
   "audit_logs",

@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCard title="Forgot password">
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
         <p className="text-subtle text-sm">
           Enter your email and we&apos;ll send you a link to choose a new password.
         </p>
