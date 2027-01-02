@@ -10,11 +10,30 @@ function isActive(path: string, href: string, base: string) {
   return href === base ? path === base : path === href || path.startsWith(`${href}/`);
 }
 
-/** Top navigation on wide screens; the current page is shown in the theme's primary colour. */
-export function NavLinks({ links, base }: { links: NavLink[]; base: string }) {
+/**
+ * Top navigation; the current page is shown in the theme's primary colour.
+ * "inline" sits beside the logo on wide screens; "row" is a second header row
+ * for tablets such as Jacob's iPad in portrait (768-1023 px wide).
+ */
+export function NavLinks({
+  links,
+  base,
+  variant = "inline",
+}: {
+  links: NavLink[];
+  base: string;
+  variant?: "inline" | "row";
+}) {
   const path = usePathname();
   return (
-    <nav className="hidden gap-5 lg:flex xl:gap-6">
+    <nav
+      aria-label="Main"
+      className={
+        variant === "inline"
+          ? "hidden gap-5 lg:flex xl:gap-6"
+          : "hidden gap-7 overflow-x-auto md:flex lg:hidden"
+      }
+    >
       {links.map((l) => {
         const active = isActive(path, l.href, base);
         return (
@@ -22,7 +41,7 @@ export function NavLinks({ links, base }: { links: NavLink[]; base: string }) {
             key={l.href}
             href={l.href}
             aria-current={active ? "page" : undefined}
-            className={`font-heading text-sm font-semibold tracking-[0.15em] uppercase transition-colors ${
+            className={`font-heading shrink-0 text-sm font-semibold tracking-[0.15em] whitespace-nowrap uppercase transition-colors pointer-coarse:py-3 ${
               active ? "text-primary" : "text-subtle hover:text-foreground"
             }`}
           >
@@ -50,7 +69,7 @@ export function MobileMenu({
   const open = openOn === path;
 
   return (
-    <div className="lg:hidden">
+    <div className="md:hidden">
       <button
         aria-expanded={open}
         aria-controls="mobile-menu"

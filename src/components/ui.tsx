@@ -140,7 +140,7 @@ export function ButtonLink({
 export function TextButton({ className = "", ...props }: ComponentProps<"button">) {
   return (
     <button
-      className={`font-heading text-subtle hover:text-primary px-2 py-1 text-xs font-semibold tracking-[0.12em] uppercase disabled:opacity-50 ${className}`}
+      className={`font-heading text-subtle hover:text-primary inline-flex items-center justify-center px-2 py-1 text-xs font-semibold tracking-[0.12em] uppercase disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-3 ${className}`}
       {...props}
     />
   );
@@ -166,7 +166,10 @@ export function SuccessText({ children }: { children?: string | null }) {
 
 export function TextLink(props: ComponentProps<typeof Link>) {
   return (
-    <Link className="text-foreground decoration-primary underline underline-offset-4" {...props} />
+    <Link
+      className="text-foreground decoration-primary inline-block underline underline-offset-4 pointer-coarse:py-2.5"
+      {...props}
+    />
   );
 }
 

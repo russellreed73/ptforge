@@ -14,6 +14,7 @@
  */
 import { eq } from "drizzle-orm";
 import type { ProgramSet } from "../src/lib/programs";
+import { e1rmFrom, repsNumber } from "../src/lib/rpe";
 import { auth } from "../src/server/auth";
 import type { RoleName } from "../src/server/auth/permissions";
 import { db } from "../src/server/db";
@@ -26,6 +27,8 @@ import {
   organization,
   programs,
   user,
+  weeklyCheckins,
+  workoutLogs,
 } from "../src/server/db/schema";
 
 const PASSWORD = "forge-ahead-demo-2026";
@@ -380,17 +383,65 @@ async function main() {
         createdBy: jacob,
       })
       .returning({ id: programs.id });
-    await db.insert(programs).values({
+    const [alexBlock] = await db
+      .insert(programs)
+      .values({
+        tenantId: jacobStrength,
+        athleteProfileId: alexProfile,
+        name: "Y1M2",
+        goals:
+          "Keep building work capacity · work around the knee · continue to build SBD strength",
+        weeks: 4,
+        status: "active",
+        startDate: new Date().toISOString().slice(0, 10),
+        content,
+        sourceProgramId: template.id,
+        createdBy: sam,
+      })
+      .returning({ id: programs.id });
+
+    // Alex has logged week 1 of Day 1, like the prototype's sample logs.
+    const day1 = content.days[0];
+    const log = (itemIdx: number, setIdx: number, weightKg: number, rpe: number) => {
+      const it = day1.exercises[itemIdx];
+      const st = it.sets[setIdx];
+      const reps = repsNumber(st.reps);
+      return {
+        tenantId: jacobStrength,
+        programId: alexBlock.id,
+        athleteProfileId: alexProfile,
+        week: 1,
+        dayId: day1.id,
+        itemId: it.id,
+        setId: st.id,
+        exerciseId: it.exerciseId,
+        exerciseName: it.name,
+        reps: st.reps,
+        weightKg,
+        rpe,
+        e1rmKg: reps ? e1rmFrom(weightKg, reps, rpe) : null,
+        loggedBy: alex,
+      };
+    };
+    await db
+      .insert(workoutLogs)
+      .values([
+        log(0, 0, 127, 7),
+        log(0, 1, 117, 7.5),
+        log(1, 0, 84, 7),
+        log(1, 1, 84, 7),
+        log(1, 2, 88.5, 9),
+      ]);
+    await db.insert(weeklyCheckins).values({
       tenantId: jacobStrength,
+      programId: alexBlock.id,
       athleteProfileId: alexProfile,
-      name: "Y1M2",
-      goals: "Keep building work capacity · work around the knee · continue to build SBD strength",
-      weeks: 4,
-      status: "active",
-      startDate: new Date().toISOString().slice(0, 10),
-      content,
-      sourceProgramId: template.id,
-      createdBy: sam,
+      week: 1,
+      sleep: 5,
+      nutrition: 4,
+      stress: 3,
+      energy: 4,
+      loggedBy: alex,
     });
     // A draft for Jordan, only coaches see it.
     await db.insert(programs).values({

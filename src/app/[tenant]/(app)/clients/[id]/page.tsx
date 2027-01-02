@@ -116,7 +116,7 @@ export default async function ClientPage({
     <Link
       href={t === "application" ? base : `${base}?tab=${t}`}
       aria-current={tab === t ? "page" : undefined}
-      className={`font-heading -mb-px border-b-2 pb-3 text-sm font-semibold tracking-[0.15em] uppercase ${
+      className={`font-heading -mb-px border-b-2 pb-3 text-sm font-semibold tracking-[0.15em] uppercase pointer-coarse:pt-3 pointer-coarse:pb-4 ${
         tab === t
           ? "border-primary text-foreground"
           : "text-subtle hover:text-foreground border-transparent"
@@ -210,12 +210,21 @@ export default async function ClientPage({
                         </p>
                       </div>
                       <span className="flex items-center gap-3">
-                        <Link
-                          href={`/${ctx.tenantSlug}/programs/${b.id}/preview`}
-                          className="font-heading text-subtle hover:text-primary text-xs font-semibold tracking-[0.15em] uppercase"
-                        >
-                          Preview
-                        </Link>
+                        {b.status === "active" || b.status === "completed" ? (
+                          <Link
+                            href={`/${ctx.tenantSlug}/programs/${b.id}/log`}
+                            className="font-heading text-primary hover:text-primary-hover text-xs font-semibold tracking-[0.15em] uppercase"
+                          >
+                            Training log
+                          </Link>
+                        ) : (
+                          <Link
+                            href={`/${ctx.tenantSlug}/programs/${b.id}/preview`}
+                            className="font-heading text-subtle hover:text-primary text-xs font-semibold tracking-[0.15em] uppercase"
+                          >
+                            Preview
+                          </Link>
+                        )}
                         <Link
                           href={`/${ctx.tenantSlug}/programs/${b.id}`}
                           className="font-heading text-subtle hover:text-primary text-xs font-semibold tracking-[0.15em] uppercase"

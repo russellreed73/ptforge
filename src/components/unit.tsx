@@ -53,7 +53,7 @@ function Toggle({ kind, label }: { kind: UnitKind; label: string }) {
                 router.refresh();
               })
             }
-            className={`font-heading px-2 py-1 font-semibold tracking-[0.12em] uppercase transition-colors ${
+            className={`font-heading px-2 py-1 font-semibold tracking-[0.12em] uppercase transition-colors pointer-coarse:px-3 pointer-coarse:py-2.5 ${
               unit === u
                 ? "bg-primary text-primary-foreground"
                 : "text-subtle hover:text-foreground"

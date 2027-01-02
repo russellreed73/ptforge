@@ -59,6 +59,7 @@ export function BusinessDetailsForm({
 
   return (
     <form
+      method="post"
       className="flex flex-col gap-8"
       onSubmit={(e) => {
         e.preventDefault();
@@ -210,6 +211,7 @@ export function LogoForm({
       )}
 
       <form
+        method="post"
         className="flex flex-wrap items-end gap-4"
         onSubmit={(e) => {
           e.preventDefault();
@@ -305,6 +307,7 @@ export function ApplyFormSettings({
 
   return (
     <form
+      method="post"
       className="flex flex-col gap-8"
       onSubmit={(e) => {
         e.preventDefault();

@@ -64,7 +64,11 @@ export function InviteForm({ slug, allowedRoles }: { slug: string; allowedRoles:
   }
 
   return (
-    <form onSubmit={submit} className="border-border bg-surface flex flex-col gap-4 border p-5">
+    <form
+      method="post"
+      onSubmit={submit}
+      className="border-border bg-surface flex flex-col gap-4 border p-5"
+    >
       <Field
         label="Email"
         type="email"

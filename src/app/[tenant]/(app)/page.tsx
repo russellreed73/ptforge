@@ -6,7 +6,8 @@ import { requireTenant } from "@/server/auth/session";
 import { clientPermissions, countClients, listClients } from "@/server/clients/queries";
 import { getMyCurrentProgram } from "@/server/programs/queries";
 import { currentWeek, programViewInfo } from "@/server/programs/view";
-import { ProgramView } from "@/components/programs/program-view";
+import { WorkoutLog } from "@/components/programs/workout-log";
+import { estimatedLoads, getProgramLogs } from "@/server/logs/queries";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -21,19 +22,30 @@ export default async function TenantDashboard({ params }: PageProps<"/[tenant]">
     // Athletes: their current block (Row-Level Security returns only their own,
     // and only once their coach has assigned it).
     const { me, program } = await getMyCurrentProgram(ctx);
-    const info = program ? await programViewInfo(ctx, program.content) : {};
+    const [info, logged, estimates] = program
+      ? await Promise.all([
+          programViewInfo(ctx, program.content),
+          getProgramLogs(ctx, program.id),
+          estimatedLoads(ctx, program.athleteProfileId!, program.content, program.weeks),
+        ])
+      : [{}, { logs: {}, checkins: {} }, {}];
     return (
       <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-10">
         <PageHeader eyebrow={ctx.tenantName} title={me ? `Hi, ${me.firstName}` : "Welcome"} />
         {program ? (
-          <ProgramView
+          <WorkoutLog
             slug={ctx.tenantSlug}
+            programId={program.id}
             name={program.name}
             goals={program.goals}
             weeks={program.weeks}
             initialWeek={currentWeek(program.startDate, program.weeks)}
             content={program.content}
             info={info}
+            initialLogs={logged.logs}
+            initialCheckins={logged.checkins}
+            estimates={estimates}
+            mode="athlete"
           />
         ) : (
           <Card>

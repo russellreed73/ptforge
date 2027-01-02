@@ -39,7 +39,7 @@ function TwoFactorForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
       <p className="text-subtle text-sm">
         {useBackup
           ? "Enter one of the backup codes you saved when you set up two-step login."

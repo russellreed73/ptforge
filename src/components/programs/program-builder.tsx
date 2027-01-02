@@ -52,7 +52,30 @@ export type BuilderProgram = {
   status: ProgramStatus;
   content: ProgramContent;
   isTemplate: boolean;
+  /** When the saved copy last changed (ISO), to tell whether a draft on this device is still current. */
+  updatedAt: string;
 };
+
+type Draft = {
+  base: string;
+  savedAt: number;
+  details: { name: string; goals: string; weeks: number; startDate: string };
+  content: ProgramContent;
+};
+const draftKey = (id: string) => `ptforge:program-draft:${id}`;
+function readDraft(id: string): Draft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(draftKey(id)) ?? "null") as Draft | null;
+    return d && Array.isArray(d.content?.days) ? d : null;
+  } catch {
+    return null;
+  }
+}
+function clearDraft(id: string) {
+  try {
+    localStorage.removeItem(draftKey(id));
+  } catch {}
+}
 
 /** Jacob's Builder tab: build a block of days, warm-ups, exercises and sets. */
 export function ProgramBuilder({
@@ -82,6 +105,33 @@ export function ProgramBuilder({
   const [result, setResult] = useState<ProgramActionResult | null>(null);
   const [pending, start] = useTransition();
   const libById = useMemo(() => new Map(library.map((e) => [e.id, e])), [library]);
+
+  // Unsaved changes are also kept on this device (the iPad is Wi-Fi only), so
+  // losing the connection or closing the tab doesn't lose a coach's work.
+  const [draftOffer, setDraftOffer] = useState<Draft | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const d = readDraft(program.id);
+      if (d && d.base === program.updatedAt) setDraftOffer(d);
+      else if (d) clearDraft(program.id); // the saved copy changed since; the draft is stale
+    }, 0);
+    return () => clearTimeout(t);
+  }, [program.id, program.updatedAt]);
+  useEffect(() => {
+    if (!dirty) return;
+    const t = setTimeout(() => {
+      try {
+        const d: Draft = {
+          base: program.updatedAt,
+          savedAt: Date.now(),
+          details: { name, goals, weeks, startDate },
+          content,
+        };
+        localStorage.setItem(draftKey(program.id), JSON.stringify(d));
+      } catch {}
+    }, 400);
+    return () => clearTimeout(t);
+  }, [dirty, name, goals, weeks, startDate, content, program.id, program.updatedAt]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -123,8 +173,18 @@ export function ProgramBuilder({
   const details = { name, goals, weeks, startDate };
   const save = (then?: () => Promise<ProgramActionResult>) =>
     start(async () => {
-      const r = await saveProgram(slug, program.id, { details, content });
+      let r: ProgramActionResult;
+      try {
+        r = await saveProgram(slug, program.id, { details, content });
+      } catch {
+        return setResult({
+          ok: false,
+          error:
+            "You're offline. Your changes are kept on this device; tap Save when you're back on Wi-Fi.",
+        });
+      }
       if (!r.ok) return setResult(r);
+      clearDraft(program.id);
       setDirty(false);
       const r2 = then ? await then() : r;
       setResult(r2);
@@ -133,8 +193,51 @@ export function ProgramBuilder({
 
   const editable = program.status !== "archived";
 
+  const restoreBanner = draftOffer && (
+    <div
+      role="status"
+      className="border-primary bg-surface flex flex-wrap items-center gap-3 border p-4 text-sm"
+    >
+      <span className="flex-1">
+        This device has unsaved changes from{" "}
+        {new Date(draftOffer.savedAt).toLocaleString("en-CA", {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        })}
+        .
+      </span>
+      <Button
+        type="button"
+        onClick={() => {
+          setName(draftOffer.details.name);
+          setGoals(draftOffer.details.goals);
+          setWeeks(draftOffer.details.weeks);
+          setStartDate(draftOffer.details.startDate);
+          setContent(fitWeeks(draftOffer.content, draftOffer.details.weeks));
+          setDirty(true);
+          setDraftOffer(null);
+        }}
+      >
+        Restore them
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => {
+          clearDraft(program.id);
+          setDraftOffer(null);
+        }}
+      >
+        Discard
+      </Button>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6 pb-28">
+      {restoreBanner}
       <section className="border-border bg-surface grid gap-5 border p-5 sm:grid-cols-[2fr_1fr_1fr]">
         <label className="flex flex-col gap-1.5 text-sm">
           <span className={labelTextClass}>
@@ -216,6 +319,7 @@ export function ProgramBuilder({
               onChange={(e) => updateDay(di, (d) => ({ ...d, title: e.target.value }))}
             />
             <TextButton
+              className="text-base"
               aria-label="Move day up"
               disabled={di === 0}
               onClick={() => update((c) => ({ days: move(c.days, di, di - 1) }))}
@@ -223,6 +327,7 @@ export function ProgramBuilder({
               ↑
             </TextButton>
             <TextButton
+              className="text-base"
               aria-label="Move day down"
               disabled={di === content.days.length - 1}
               onClick={() => update((c) => ({ days: move(c.days, di, di + 1) }))}
@@ -323,6 +428,7 @@ export function ProgramBuilder({
                     {lib?.competition && <Pill tone="primary">SBD</Pill>}
                     <span className="ml-auto flex items-center">
                       <TextButton
+                        className="text-base"
                         aria-label="Move exercise up"
                         disabled={ei === 0}
                         onClick={() =>
@@ -332,6 +438,7 @@ export function ProgramBuilder({
                         ↑
                       </TextButton>
                       <TextButton
+                        className="text-base"
                         aria-label="Move exercise down"
                         disabled={ei === day.exercises.length - 1}
                         onClick={() =>
@@ -513,7 +620,7 @@ export function ProgramBuilder({
                     <Button
                       type="button"
                       variant="secondary"
-                      className="px-3 py-1 text-xs"
+                      className="px-3 py-1 text-xs pointer-coarse:py-2.5"
                       onClick={() =>
                         updateExercise(di, ei, (x) => {
                           const last = [...x.sets].reverse().find((s) => s.backdownPct === null);
@@ -529,7 +636,7 @@ export function ProgramBuilder({
                     <Button
                       type="button"
                       variant="secondary"
-                      className="px-3 py-1 text-xs"
+                      className="px-3 py-1 text-xs pointer-coarse:py-2.5"
                       disabled={ex.sets.length === 0}
                       title={ex.sets.length === 0 ? "Add a working set first" : undefined}
                       onClick={() =>
@@ -632,6 +739,15 @@ export function ProgramBuilder({
           >
             {program.isTemplate ? "Duplicate template" : "Save as template"}
           </Button>
+          {!program.isTemplate &&
+            (program.status === "active" || program.status === "completed") && (
+              <Link
+                href={`/${slug}/programs/${program.id}/log`}
+                className="font-heading text-primary hover:text-primary-hover text-xs font-semibold tracking-[0.15em] uppercase"
+              >
+                Training log
+              </Link>
+            )}
           {previewHref && (
             <Link
               href={previewHref}
@@ -706,7 +822,7 @@ function AddExercise({
           <li key={e.id}>
             <button
               type="button"
-              className="hover:bg-surface flex w-full items-center justify-between gap-3 px-2 py-2 text-left text-sm"
+              className="hover:bg-surface flex w-full items-center justify-between gap-3 px-2 py-2 text-left text-sm pointer-coarse:py-3.5"
               onClick={() => {
                 onAdd(e);
                 setQ("");

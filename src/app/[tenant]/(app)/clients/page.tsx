@@ -79,7 +79,7 @@ export default async function ClientsPage({
               key={t.view}
               href={tabHref(t.view)}
               aria-current={active ? "page" : undefined}
-              className={`font-heading -mb-px border-b-2 pb-3 text-sm font-semibold tracking-[0.15em] uppercase ${
+              className={`font-heading -mb-px border-b-2 pb-3 text-sm font-semibold tracking-[0.15em] uppercase pointer-coarse:pt-3 pointer-coarse:pb-4 ${
                 active
                   ? "border-primary text-foreground"
                   : "text-subtle hover:text-foreground border-transparent"
@@ -163,9 +163,12 @@ export default async function ClientsPage({
           </thead>
           <tbody>
             {clients.map((c) => (
-              <tr key={c.id} className="hover:bg-surface">
+              <tr key={c.id} className="hover:bg-surface relative">
                 <Td>
-                  <Link href={`${base}/${c.id}`} className="hover:text-primary font-semibold">
+                  <Link
+                    href={`${base}/${c.id}`}
+                    className="hover:text-primary font-semibold after:absolute after:inset-0"
+                  >
                     {c.firstName} {c.lastName}
                   </Link>
                   {c.email && <p className="text-muted text-xs">{c.email}</p>}

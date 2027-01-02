@@ -79,7 +79,7 @@ export function ProgramView({
                 setDayIdx(i);
                 setOpenVideo(null);
               }}
-              className={`font-heading shrink-0 border px-3 py-2 text-xs font-semibold tracking-[0.12em] whitespace-nowrap uppercase ${
+              className={`font-heading shrink-0 border px-3 py-2 text-xs font-semibold tracking-[0.12em] whitespace-nowrap uppercase pointer-coarse:py-3 ${
                 i === dayIdx
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border text-subtle"
@@ -100,7 +100,7 @@ export function ProgramView({
               type="button"
               aria-pressed={week === w + 1}
               onClick={() => setWeek(w + 1)}
-              className={`font-heading border px-2.5 py-1 text-xs font-semibold tracking-[0.12em] ${
+              className={`font-heading border px-2.5 py-1 text-xs font-semibold tracking-[0.12em] pointer-coarse:px-3.5 pointer-coarse:py-2.5 ${
                 week === w + 1 ? "border-primary text-primary" : "border-border text-subtle"
               }`}
             >

@@ -118,6 +118,7 @@ export function ExerciseForm({
 
   return (
     <form
+      method="post"
       className="flex flex-col gap-8"
       onSubmit={(e) => {
         e.preventDefault();

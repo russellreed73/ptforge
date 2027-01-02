@@ -18,6 +18,8 @@ import {
   programs,
   user,
   videoAssets,
+  weeklyCheckins,
+  workoutLogs,
 } from "@/server/db/schema";
 import { withTenant, type TenantTx } from "@/server/db/tenant";
 
@@ -510,6 +512,116 @@ describe.skipIf(!hasDb)("tenant isolation (Row-Level Security)", () => {
           }),
         ),
       ).rejects.toMatchObject({ cause: { code: "23505" } });
+    });
+  });
+
+  describe("workout logs and check-ins", () => {
+    const alexBlock = () =>
+      db.query.programs.findFirst({ where: eq(programs.name, "Y1M2") }).then((p) => p!);
+    const logRow = (
+      ctx: Awaited<ReturnType<typeof ctxFor>>,
+      programId: string,
+      athleteProfileId: string,
+      setId = `test-${crypto.randomUUID().slice(0, 8)}`,
+    ) => ({
+      tenantId: ctx.tenantId,
+      programId,
+      athleteProfileId,
+      week: 2,
+      dayId: "d",
+      itemId: "i",
+      setId,
+      exerciseName: "Competition Squat",
+      weightKg: 130,
+      rpe: 7,
+      loggedBy: ctx.userId,
+    });
+
+    it("the athlete, their trainer and admins see the logs; nobody else does", async () => {
+      const count = (tx: TenantTx) =>
+        tx
+          .select()
+          .from(workoutLogs)
+          .then((r) => r.length);
+      expect(await withTenant(await ctxFor("alex@example.com", "jacob-strength"), count)).toBe(5);
+      expect(await withTenant(await ctxFor("sam@example.com", "jacob-strength"), count)).toBe(5);
+      expect(await withTenant(await ctxFor("jacob@example.com", "jacob-strength"), count)).toBe(5);
+      const maya = await ctxFor("maya@example.com", "jacob-strength");
+      expect(await withTenant({ ...maya, roles: ["trainer" as const] }, count)).toBe(0);
+      expect(await withTenant(await ctxFor("riley@example.com", "riverside-pt"), count)).toBe(0);
+    });
+
+    it("an athlete logs their own sets on their current block", async () => {
+      const alex = await ctxFor("alex@example.com", "jacob-strength");
+      const block = await alexBlock();
+      await expect(
+        tryThenRollback(alex, (tx) =>
+          tx.insert(workoutLogs).values(logRow(alex, block.id, block.athleteProfileId!)),
+        ),
+      ).resolves.not.toThrow();
+      await expect(
+        tryThenRollback(alex, (tx) =>
+          tx.insert(weeklyCheckins).values({
+            tenantId: alex.tenantId,
+            programId: block.id,
+            athleteProfileId: block.athleteProfileId!,
+            week: 2,
+            sleep: 4,
+            loggedBy: alex.userId,
+          }),
+        ),
+      ).resolves.not.toThrow();
+    });
+
+    it("an athlete can't log on a finished block or for someone else", async () => {
+      const alex = await ctxFor("alex@example.com", "jacob-strength");
+      const block = await alexBlock();
+      const finished = await tryThenRollback(alex, async (tx) => {
+        await tx.execute(sql`reset role`);
+        await tx.update(programs).set({ status: "completed" }).where(eq(programs.id, block.id));
+        await tx.execute(sql`set local role ptforge_app`);
+        await tx.insert(workoutLogs).values(logRow(alex, block.id, block.athleteProfileId!));
+        return "inserted";
+      }).catch(() => "refused");
+      expect(finished).toBe("refused");
+
+      const jordan = await db.query.athleteProfiles.findFirst({
+        where: eq(athleteProfiles.email, "jordan@example.com"),
+      });
+      await expect(
+        tryThenRollback(alex, (tx) =>
+          tx.insert(workoutLogs).values(logRow(alex, block.id, jordan!.id)),
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("a trainer logs on behalf of their own client only", async () => {
+      const sam = await ctxFor("sam@example.com", "jacob-strength");
+      const block = await alexBlock();
+      await expect(
+        tryThenRollback(sam, (tx) =>
+          tx.insert(workoutLogs).values(logRow(sam, block.id, block.athleteProfileId!)),
+        ),
+      ).resolves.not.toThrow();
+      const riley = await ctxFor("riley@example.com", "riverside-pt");
+      await expect(
+        tryThenRollback(riley, (tx) =>
+          tx.insert(workoutLogs).values(logRow(riley, block.id, block.athleteProfileId!)),
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("can't pretend someone else logged it", async () => {
+      const alex = await ctxFor("alex@example.com", "jacob-strength");
+      const sam = await ctxFor("sam@example.com", "jacob-strength");
+      const block = await alexBlock();
+      await expect(
+        tryThenRollback(alex, (tx) =>
+          tx
+            .insert(workoutLogs)
+            .values({ ...logRow(alex, block.id, block.athleteProfileId!), loggedBy: sam.userId }),
+        ),
+      ).rejects.toThrow();
     });
   });
 });

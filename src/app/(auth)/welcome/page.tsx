@@ -59,7 +59,7 @@ function WelcomeForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
       <p>Your email is confirmed. One last step: name your business.</p>
       <Field
         label="Business name"

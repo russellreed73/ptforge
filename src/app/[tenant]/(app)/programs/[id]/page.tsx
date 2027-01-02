@@ -53,6 +53,7 @@ export default async function ProgramBuilderPage({ params }: PageProps<"/[tenant
           status: p.status as ProgramStatus,
           content: p.content,
           isTemplate: !client,
+          updatedAt: p.updatedAt.toISOString(),
         }}
       />
     </main>
